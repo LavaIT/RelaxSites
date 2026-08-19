@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Volumetric Fluid</title>
+    <style id="theme-vars">
+/*
+ * Pinguo design tokens
+ * Brand: Pinguo
+ * Domain: Consumer imaging product
+ * Style: Restrained, elegant, Apple-inspired
+ * Theme mode: light-dark
+ * Source language: zh
+ * Output language: en
+ *
+ * Color architecture (two layers):
+ *   1. Primitive palette - six categories. brand / background / text / icon
+ *      are each a 10-step scale (50 lightest to 900 darkest). state-success and
+ *      state-error are functional colors anchored on Apple system colors.
+ *      Anchors follow Apple Human Interface Guidelines system colors
+ *      (System Blue #007AFF, System Green #34C759, System Red #FF3B30,
+ *      system grays / label / background colors).
+ *   2. Semantic tokens - :root (light) and .dark map roles onto primitives.
+ *      Components and UI kits must only consume the semantic tokens below.
+ */
+
+/* @group-priority: brand, background, text, icon, state-success, state-error */
+
+:root {
+
+  /* solo-design consumption aliases: explicit prefix for fill-html-head.mjs */
+  --apple-background: var(--background, #ffffff);
+  --apple-foreground: var(--foreground, #0f172a);
+  --apple-card: var(--card, var(--background));
+  --apple-card-foreground: var(--card-foreground, var(--foreground));
+  --apple-popover: var(--popover, var(--card));
+  --apple-popover-foreground: var(--popover-foreground, var(--card-foreground, var(--foreground)));
+  --apple-primary: var(--primary, #111827);
+  --apple-primary-foreground: var(--primary-foreground, #ffffff);
+  --apple-secondary: var(--secondary, var(--muted, var(--card)));
+  --apple-secondary-foreground: var(--secondary-foreground, var(--foreground));
+  --apple-muted: var(--muted, var(--card));
+  --apple-muted-foreground: var(--muted-foreground, var(--foreground));
+  --apple-accent: var(--accent, var(--secondary, var(--muted, var(--card))));
+  --apple-accent-foreground: var(--accent-foreground, var(--foreground));
+  --apple-destructive: var(--destructive, #ef4444);
+  --apple-destructive-foreground: var(--destructive-foreground, #ffffff);
+  --apple-border: var(--border, currentColor);
+  --apple-input: var(--input, var(--border));
+  --apple-ring: var(--ring, var(--primary));
+  --apple-chart-1: var(--chart-1, var(--primary));
+  --apple-chart-2: var(--chart-2, var(--secondary, var(--primary)));
+  --apple-chart-3: var(--chart-3, var(--accent, var(--primary)));
+  --apple-chart-4: var(--chart-4, var(--muted-foreground, var(--foreground)));
+  --apple-chart-5: var(--chart-5, var(--foreground));
+  --apple-sidebar: var(--sidebar, var(--background));
+  --apple-sidebar-foreground: var(--sidebar-foreground, var(--foreground));
+  --apple-sidebar-primary: var(--sidebar-primary, var(--primary));
+  --apple-sidebar-primary-foreground: var(--sidebar-primary-foreground, var(--primary-foreground));
+  --apple-sidebar-accent: var(--sidebar-accent, var(--accent, var(--muted, var(--card))));
+  --apple-sidebar-accent-foreground: var(--sidebar-accent-foreground, var(--accent-foreground, var(--foreground)));
+
+  /* radius aliases required by apply-html-head-contract.mjs */
+  --apple-radius-sm: var(--radius-sm, 0.5rem);
+  --apple-radius-md: var(--radius-md, 0.75rem);
+  --apple-radius-lg: var(--radius-lg, 1.2rem);
+
+/* ===== PRIMITIVE PALETTE ===== */
+
+  /* brand */
+  --brand-50: #e8f2ff;
+  --brand-100: #cfe5ff;
+  --brand-200: #9fcbff;
+  --brand-300: #66abff;
+  --brand-400: #2e8dff;
+  --brand-500: #007aff; /* @primary */
+  --brand-600: #0064d6;
+  --brand-700: #004fad;
+  --brand-800: #003b82;
+  --brand-900: #00275a;
+
+  /* background */
+  --background-50: #ffffff;
+  --background-100: #f7f7fa;
+  --background-200: #f2f2f7;
+  --background-300: #e5e5ea;
+  --background-400: #d1d1d6;
+  --background-500: #aeaeb2;
+  --background-600: #8e8e93;
+  --background-700: #3a3a3c;
+  --background-800: #1c1c1e;
+  --background-900: #000000;
+
+  /* text */
+  --text-50: #f5f5f7;
+  --text-100: #e3e3e8;
+  --text-200: #c7c7cc;
+  --text-300: #aeaeb2;
+  --text-400: #8e8e93;
+  --text-500: #6e6e73;
+  --text-600: #48484a;
+  --text-700: #3c3c43;
+  --text-800: #1d1d1f;
+  --text-900: #000000;
+
+  /* icon */
+  --icon-50: #f5f5f7;
+  --icon-100: #e5e5ea;
+  --icon-200: #d1d1d6;
+  --icon-300: #c7c7cc;
+  --icon-400: #aeaeb2;
+  --icon-500: #8e8e93;
+  --icon-600: #6e6e73;
+  --icon-700: #48484a;
+  --icon-800: #2c2c2e;
+  --icon-900: #1d1d1f;
+
+  /* state-success */
+  --state-success: #34c759; /* @primary */
+  --state-success-dark: #30d158;
+  --state-success-surface: #e9f9ee;
+  --state-success-foreground: #ffffff;
+
+  /* state-error */
+  --state-error: #ff3b30; /* @primary */
+  --state-error-dark: #ff453a;
+  --state-error-surface: #ffecea;
+  --state-error-foreground: #ffffff;
+
+  /* ===== SEMANTIC ROLES ===== */
+
+  /* semantic */
+  --background: var(--background-50);
+  --foreground: var(--text-800);
+  --card: var(--background-50);
+  --card-foreground: var(--text-800);
+  --popover: var(--background-50);
+  --popover-foreground: var(--text-900);
+
+  --primary: var(--brand-500);
+  --primary-foreground: var(--background-50);
+  --secondary: var(--background-200);
+  --secondary-foreground: var(--text-800);
+  --muted: var(--background-200);
+  --muted-foreground: var(--text-400);
+  --accent: var(--background-100);
+  --accent-foreground: var(--text-800);
+  --destructive: var(--state-error);
+  --destructive-foreground: var(--state-error-foreground);
+  --success: var(--state-success);
+  --success-foreground: var(--state-success-foreground);
+  --border: var(--background-300);
+  --input: var(--background-400);
+  --ring: var(--brand-500);
+
+  --icon: var(--icon-900);
+  --icon-muted: var(--icon-500);
+
+  /* chart */
+  --chart-1: var(--state-success);
+  --chart-2: var(--brand-500);
+  --chart-3: #ff9500;
+  --chart-4: #5856d6;
+  --chart-5: #af52de;
+
+  /* sidebar */
+  --sidebar: var(--background-200);
+  --sidebar-foreground: var(--text-800);
+  --sidebar-primary: var(--brand-500);
+  --sidebar-primary-foreground: var(--background-50);
+  --sidebar-accent: var(--background-300);
+  --sidebar-accent-foreground: var(--text-800);
+  --sidebar-border: var(--background-300);
+  --sidebar-ring: var(--brand-500);
+
+  /* TYPOGRAPHY */
+  --font-sans: DM Sans, ui-sans-serif, sans-serif, system-ui;
+  --font-serif: DM Sans, ui-sans-serif, sans-serif, system-ui;
+  --font-mono: JetBrains Mono, monospace;
+  --tracking-normal: 0em;
+
+  /* RADIUS */
+  --radius: 1.2rem;
+
+  /* SHADOWS */
+  --shadow-2xs: 0 1px 2px -1px rgba(0, 0, 0, 0.04); /* Hairline */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04); /* Subtle */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 1px 3px -1px rgba(0, 0, 0, 0.05); /* Card */
+  --shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.05); /* Raised */
+  --shadow-md: 0 4px 8px -2px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.05); /* Card Hover */
+  --shadow-lg: 0 8px 24px -8px rgba(0, 0, 0, 0.08), 0 4px 8px -4px rgba(0, 0, 0, 0.05); /* Float */
+  --shadow-xl: 0 16px 40px -10px rgba(0, 0, 0, 0.10), 0 8px 16px -8px rgba(0, 0, 0, 0.06); /* Overlay */
+  --shadow-2xl: 0 24px 64px -12px rgba(0, 0, 0, 0.12); /* Modal */
+
+  /* SPACING */
+  --spacing: 0.24rem;
+}
+
+/* ===== SEMANTIC ROLES - dark (primitive palette inherited) ===== */
+.dark {
+  --background: var(--background-900);
+  --foreground: var(--text-50);
+  --card: var(--background-800);
+  --card-foreground: var(--text-50);
+  --popover: var(--background-700);
+  --popover-foreground: var(--text-50);
+
+  --primary: var(--brand-400);
+  --primary-foreground: var(--background-900);
+  --secondary: var(--background-800);
+  --secondary-foreground: var(--text-50);
+  --muted: var(--background-800);
+  --muted-foreground: var(--text-400);
+  --accent: var(--background-700);
+  --accent-foreground: var(--text-50);
+  --destructive: var(--state-error-dark);
+  --destructive-foreground: var(--state-error-foreground);
+  --success: var(--state-success-dark);
+  --success-foreground: var(--state-success-foreground);
+  --border: var(--background-700);
+  --input: var(--background-700);
+  --ring: var(--brand-400);
+
+  --icon: var(--icon-50);
+  --icon-muted: var(--icon-500);
+
+  --chart-1: var(--state-success-dark);
+  --chart-2: var(--brand-400);
+  --chart-3: #ff9f0a;
+  --chart-4: #5e5ce6;
+  --chart-5: #bf5af2;
+
+  --sidebar: var(--background-800);
+  --sidebar-foreground: var(--text-50);
+  --sidebar-primary: var(--brand-400);
+  --sidebar-primary-foreground: var(--background-900);
+  --sidebar-accent: var(--background-700);
+  --sidebar-accent-foreground: var(--text-50);
+  --sidebar-border: var(--background-700);
+  --sidebar-ring: var(--brand-400);
+
+  --shadow-2xs: 0 1px 2px -1px rgba(0, 0, 0, 0.30);
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.30);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.36), 0 1px 3px -1px rgba(0, 0, 0, 0.36);
+  --shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.40), 0 1px 2px -1px rgba(0, 0, 0, 0.36);
+  --shadow-md: 0 4px 8px -2px rgba(0, 0, 0, 0.44), 0 2px 4px -2px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 8px 24px -8px rgba(0, 0, 0, 0.50), 0 4px 8px -4px rgba(0, 0, 0, 0.40);
+  --shadow-xl: 0 16px 40px -10px rgba(0, 0, 0, 0.55), 0 8px 16px -8px rgba(0, 0, 0, 0.44);
+  --shadow-2xl: 0 24px 64px -12px rgba(0, 0, 0, 0.60);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--apple-background);
+    --color-foreground: var(--apple-foreground);
+    --color-card: var(--apple-card);
+    --color-card-foreground: var(--apple-card-foreground);
+    --color-popover: var(--apple-popover);
+    --color-popover-foreground: var(--apple-popover-foreground);
+    --color-primary: var(--apple-primary);
+    --color-primary-foreground: var(--apple-primary-foreground);
+    --color-secondary: var(--apple-secondary);
+    --color-secondary-foreground: var(--apple-secondary-foreground);
+    --color-muted: var(--apple-muted);
+    --color-muted-foreground: var(--apple-muted-foreground);
+    --color-accent: var(--apple-accent);
+    --color-accent-foreground: var(--apple-accent-foreground);
+    --color-destructive: var(--apple-destructive);
+    --color-destructive-foreground: var(--apple-destructive-foreground);
+    --color-border: var(--apple-border);
+    --color-input: var(--apple-input);
+    --color-ring: var(--apple-ring);
+    --color-chart-1: var(--apple-chart-1);
+    --color-chart-2: var(--apple-chart-2);
+    --color-chart-3: var(--apple-chart-3);
+    --color-chart-4: var(--apple-chart-4);
+    --color-chart-5: var(--apple-chart-5);
+    --color-sidebar: var(--apple-sidebar);
+    --color-sidebar-foreground: var(--apple-sidebar-foreground);
+    --color-sidebar-primary: var(--apple-sidebar-primary);
+    --color-sidebar-primary-foreground: var(--apple-sidebar-primary-foreground);
+    --color-sidebar-accent: var(--apple-sidebar-accent);
+    --color-sidebar-accent-foreground: var(--apple-sidebar-accent-foreground);
+    --radius-sm: var(--apple-radius-sm);
+    --radius-md: var(--apple-radius-md);
+    --radius-lg: var(--apple-radius-lg);
+  }
+  @layer base {
+    body { background: var(--apple-background); color: var(--apple-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--apple-background); }
+      .text-background { color: var(--apple-background); }
+      .border-background { border-color: var(--apple-background); }
+      .ring-background { --tw-ring-color: var(--apple-background); }
+      .bg-foreground { background-color: var(--apple-foreground); }
+      .text-foreground { color: var(--apple-foreground); }
+      .border-foreground { border-color: var(--apple-foreground); }
+      .ring-foreground { --tw-ring-color: var(--apple-foreground); }
+      .bg-card { background-color: var(--apple-card); }
+      .text-card { color: var(--apple-card); }
+      .border-card { border-color: var(--apple-card); }
+      .ring-card { --tw-ring-color: var(--apple-card); }
+      .bg-card-foreground { background-color: var(--apple-card-foreground); }
+      .text-card-foreground { color: var(--apple-card-foreground); }
+      .border-card-foreground { border-color: var(--apple-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--apple-card-foreground); }
+      .bg-popover { background-color: var(--apple-popover); }
+      .text-popover { color: var(--apple-popover); }
+      .border-popover { border-color: var(--apple-popover); }
+      .ring-popover { --tw-ring-color: var(--apple-popover); }
+      .bg-popover-foreground { background-color: var(--apple-popover-foreground); }
+      .text-popover-foreground { color: var(--apple-popover-foreground); }
+      .border-popover-foreground { border-color: var(--apple-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--apple-popover-foreground); }
+      .bg-primary { background-color: var(--apple-primary); }
+      .text-primary { color: var(--apple-primary); }
+      .border-primary { border-color: var(--apple-primary); }
+      .ring-primary { --tw-ring-color: var(--apple-primary); }
+      .bg-primary-foreground { background-color: var(--apple-primary-foreground); }
+      .text-primary-foreground { color: var(--apple-primary-foreground); }
+      .border-primary-foreground { border-color: var(--apple-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--apple-primary-foreground); }
+      .bg-secondary { background-color: var(--apple-secondary); }
+      .text-secondary { color: var(--apple-secondary); }
+      .border-secondary { border-color: var(--apple-secondary); }
+      .ring-secondary { --tw-ring-color: var(--apple-secondary); }
+      .bg-secondary-foreground { background-color: var(--apple-secondary-foreground); }
+      .text-secondary-foreground { color: var(--apple-secondary-foreground); }
+      .border-secondary-foreground { border-color: var(--apple-secondary-foreground); }
+      .ring-secondary-foreground { --tw-ring-color: var(--apple-secondary-foreground); }
+      .bg-muted { background-color: var(--apple-muted); }
+      .text-muted { color: var(--apple-muted); }
+      .border-muted { border-color: var(--apple-muted); }
+      .ring-muted { --tw-ring-color: var(--apple-muted); }
+      .bg-muted-foreground { background-color: var(--apple-muted-foreground); }
+      .text-muted-foreground { color: var(--apple-muted-foreground); }
+      .border-muted-foreground { border-color: var(--apple-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--apple-muted-foreground); }
+      .bg-accent { background-color: var(--apple-accent); }
+      .text-accent { color: var(--apple-accent); }
+      .border-accent { border-color: var(--apple-accent); }
+      .ring-accent { --tw-ring-color: var(--apple-accent); }
+      .bg-accent-foreground { background-color: var(--apple-accent-foreground); }
+      .text-accent-foreground { color: var(--apple-accent-foreground); }
+      .border-accent-foreground { border-color: var(--apple-accent-foreground); }
+      .ring-accent-foreground { --tw-ring-color: var(--apple-accent-foreground); }
+      .bg-destructive { background-color: var(--apple-destructive); }
+      .text-destructive { color: var(--apple-destructive); }
+      .border-destructive { border-color: var(--apple-destructive); }
+      .ring-destructive { --tw-ring-color: var(--apple-destructive); }
+      .bg-destructive-foreground { background-color: var(--apple-destructive-foreground); }
+      .text-destructive-foreground { color: var(--apple-destructive-foreground); }
+      .border-destructive-foreground { border-color: var(--apple-destructive-foreground); }
+      .ring-destructive-foreground { --tw-ring-color: var(--apple-destructive-foreground); }
+      .bg-border { background-color: var(--apple-border); }
+      .text-border { color: var(--apple-border); }
+      .border-border { border-color: var(--apple-border); }
+      .ring-border { --tw-ring-color: var(--apple-border); }
+      .bg-input { background-color: var(--apple-input); }
+      .text-input { color: var(--apple-input); }
+      .border-input { border-color: var(--apple-input); }
+      .ring-input { --tw-ring-color: var(--apple-input); }
+      .bg-ring { background-color: var(--apple-ring); }
+      .text-ring { color: var(--apple-ring); }
+      .border-ring { border-color: var(--apple-ring); }
+      .ring-ring { --tw-ring-color: var(--apple-ring); }
+      .bg-chart-1 { background-color: var(--apple-chart-1); }
+      .text-chart-1 { color: var(--apple-chart-1); }
+      .border-chart-1 { border-color: var(--apple-chart-1); }
+      .ring-chart-1 { --tw-ring-color: var(--apple-chart-1); }
+      .bg-chart-2 { background-color: var(--apple-chart-2); }
+      .text-chart-2 { color: var(--apple-chart-2); }
+      .border-chart-2 { border-color: var(--apple-chart-2); }
+      .ring-chart-2 { --tw-ring-color: var(--apple-chart-2); }
+      .bg-chart-3 { background-color: var(--apple-chart-3); }
+      .text-chart-3 { color: var(--apple-chart-3); }
+      .border-chart-3 { border-color: var(--apple-chart-3); }
+      .ring-chart-3 { --tw-ring-color: var(--apple-chart-3); }
+      .bg-chart-4 { background-color: var(--apple-chart-4); }
+      .text-chart-4 { color: var(--apple-chart-4); }
+      .border-chart-4 { border-color: var(--apple-chart-4); }
+      .ring-chart-4 { --tw-ring-color: var(--apple-chart-4); }
+      .bg-chart-5 { background-color: var(--apple-chart-5); }
+      .text-chart-5 { color: var(--apple-chart-5); }
+      .border-chart-5 { border-color: var(--apple-chart-5); }
+      .ring-chart-5 { --tw-ring-color: var(--apple-chart-5); }
+      .bg-sidebar { background-color: var(--apple-sidebar); }
+      .text-sidebar { color: var(--apple-sidebar); }
+      .border-sidebar { border-color: var(--apple-sidebar); }
+      .ring-sidebar { --tw-ring-color: var(--apple-sidebar); }
+      .bg-sidebar-foreground { background-color: var(--apple-sidebar-foreground); }
+      .text-sidebar-foreground { color: var(--apple-sidebar-foreground); }
+      .border-sidebar-foreground { border-color: var(--apple-sidebar-foreground); }
+      .ring-sidebar-foreground { --tw-ring-color: var(--apple-sidebar-foreground); }
+      .bg-sidebar-primary { background-color: var(--apple-sidebar-primary); }
+      .text-sidebar-primary { color: var(--apple-sidebar-primary); }
+      .border-sidebar-primary { border-color: var(--apple-sidebar-primary); }
+      .ring-sidebar-primary { --tw-ring-color: var(--apple-sidebar-primary); }
+      .bg-sidebar-primary-foreground { background-color: var(--apple-sidebar-primary-foreground); }
+      .text-sidebar-primary-foreground { color: var(--apple-sidebar-primary-foreground); }
+      .border-sidebar-primary-foreground { border-color: var(--apple-sidebar-primary-foreground); }
+      .ring-sidebar-primary-foreground { --tw-ring-color: var(--apple-sidebar-primary-foreground); }
+      .bg-sidebar-accent { background-color: var(--apple-sidebar-accent); }
+      .text-sidebar-accent { color: var(--apple-sidebar-accent); }
+      .border-sidebar-accent { border-color: var(--apple-sidebar-accent); }
+      .ring-sidebar-accent { --tw-ring-color: var(--apple-sidebar-accent); }
+      .bg-sidebar-accent-foreground { background-color: var(--apple-sidebar-accent-foreground); }
+      .text-sidebar-accent-foreground { color: var(--apple-sidebar-accent-foreground); }
+      .border-sidebar-accent-foreground { border-color: var(--apple-sidebar-accent-foreground); }
+      .ring-sidebar-accent-foreground { --tw-ring-color: var(--apple-sidebar-accent-foreground); }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased overflow-hidden bg-background">
+    <main class="relative w-full h-screen overflow-hidden bg-background">
+      <canvas id="gl" class="absolute inset-0 w-full h-full block" style="touch-action: none;"></canvas>
+      <div class="absolute top-6 left-6 z-10 max-w-xs p-4 rounded-xl bg-background/40 backdrop-blur-md border border-border/30 pointer-events-none">
+          <h1 class="text-sm font-semibold tracking-wide text-foreground">3D 体积流体</h1>
+          <p class="mt-1 text-xs text-muted-foreground">纯 Shader 体积渲染 · 零粒子<br>拖动/单指旋转 · 触碰玻璃缸扰动流体</p>
+        </div>
+        <video id="input_video" class="absolute bottom-6 right-6 z-10 hidden w-28 h-20 object-cover rounded-lg border border-border/30 bg-black/40" autoplay playsinline muted></video>
+        <div class="absolute bottom-6 left-6 z-20">
+          <button id="camBtn" class="px-3 py-2 rounded-lg bg-background/70 backdrop-blur border border-border/40 text-xs text-foreground hover:bg-background/90 transition">开启摄像头手势</button>
+        </div>
+      </main>
+
+    <script type="x-shader/x-vertex" id="fluid-vs">
+out vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+    </script>
+    <script type="x-shader/x-fragment" id="fluid-fs">
+precision highp float;
+in vec2 vUv;
+
+uniform float uTime;
+uniform vec2 uResolution;
+uniform vec3 uCameraPos;
+uniform mat4 uProjectionInverse;
+uniform mat4 uViewInverse;
+uniform vec3 uBoxMin;
+uniform vec3 uBoxMax;
+uniform vec3 uDisturbPos;
+uniform float uDisturbStrength;
+
+#define MAX_STEPS 200
+
+float hash(vec3 p) {
+  return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+float noise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash(i);
+  float b = hash(i + vec3(1.0, 0.0, 0.0));
+  float c = hash(i + vec3(0.0, 1.0, 0.0));
+  float d = hash(i + vec3(1.0, 1.0, 0.0));
+  float e = hash(i + vec3(0.0, 0.0, 1.0));
+  float f1 = hash(i + vec3(1.0, 0.0, 1.0));
+  float g = hash(i + vec3(0.0, 1.0, 1.0));
+  float h = hash(i + vec3(1.0, 1.0, 1.0));
+  return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y),
+             mix(mix(e, f1, f.x), mix(g, h, f.x), f.y), f.z);
+}
+
+float fbm(vec3 p) {
+  float v = 0.0;
+  float a = 0.6;
+  for (int i = 0; i < 3; i++) {
+    v += a * noise(p);
+    p *= 2.0;
+    a *= 0.4;
+  }
+  return v;
+}
+
+vec2 intersectBox(vec3 ro, vec3 rd, vec3 boxMin, vec3 boxMax) {
+  vec3 tMin = (boxMin - ro) / rd;
+  vec3 tMax = (boxMax - ro) / rd;
+  vec3 t1 = min(tMin, tMax);
+  vec3 t2 = max(tMin, tMax);
+  float tNear = max(max(t1.x, t1.y), t1.z);
+  float tFar = min(min(t2.x, t2.y), t2.z);
+  return vec2(tNear, tFar);
+}
+
+float edgeGlow(vec3 p, vec3 bmin, vec3 bmax) {
+  vec3 d = min(p - bmin, bmax - p);
+  return smoothstep(0.08, 0.0, min(min(d.x, d.y), d.z));
+}
+
+void main() {
+  vec2 ndc = vUv * 2.0 - 1.0;
+  vec4 clip = vec4(ndc, 1.0, 1.0);
+  vec4 view = uProjectionInverse * clip;
+  view /= view.w;
+  vec3 rd = normalize((uViewInverse * vec4(view.xyz, 0.0)).xyz);
+  vec3 ro = uCameraPos;
+
+  vec2 tb = intersectBox(ro, rd, uBoxMin, uBoxMax);
+  float tEnter = max(tb.x, 0.0);
+  float tExit = tb.y;
+  if (tEnter > tExit || tExit < 0.0) {
+    gl_FragColor = vec4(0.0, 0.0, 0.0, 0.0);
+    return;
+  }
+
+  float stepSize = 0.009;
+  int stepCount = int(clamp((tExit - tEnter) / stepSize, 0.0, float(MAX_STEPS)));
+
+  vec3 col = vec3(0.0);
+  float transmittance = 1.0;
+  float alpha = 0.0;
+
+  for (int i = 0; i < MAX_STEPS; i++) {
+    if (i >= stepCount) break;
+    float tnow = tEnter + stepSize * (float(i) + 0.5);
+    vec3 p = ro + rd * tnow;
+
+    vec3 q = p * 1.1 + vec3(uTime * 0.03, uTime * 0.04, uTime * 0.02);
+    float n = fbm(q + fbm(q + uTime * 0.06) * 0.35);
+    n = smoothstep(0.42, 0.58, n);
+
+    float surfaceY = 0.17 + noise(p * 2.2 + vec3(uTime * 0.05, uTime * 0.07, uTime * 0.04)) * 0.04;
+    float fill = smoothstep(surfaceY, surfaceY - 0.55, p.y);
+    n = mix(n * 0.12, n, fill) + fill * 0.28;
+    n = clamp(n, 0.0, 1.0);
+
+    if (uDisturbStrength > 0.001) {
+      float dist = length(p - uDisturbPos);
+      float wave = uDisturbStrength * exp(-dist * 4.0) * sin(dist * 15.0 - uTime * 5.0);
+      n = clamp(n + wave * 0.25, 0.0, 1.0);
+    }
+
+    vec3 sampleCol = mix(vec3(0.0, 0.12, 0.24), vec3(0.16, 0.6, 0.88), n);
+    sampleCol += vec3(0.7, 0.85, 0.92) * edgeGlow(p, uBoxMin, uBoxMax) * 0.2;
+
+    float density = clamp(n * 1.0, 0.0, 1.0);
+    vec3 emission = sampleCol * density * 0.85;
+    col += transmittance * emission * stepSize * 9.0;
+    transmittance *= exp(-density * stepSize * 12.0);
+    alpha += (1.0 - alpha) * density * stepSize * 4.5;
+    if (transmittance < 0.005 || alpha > 0.98) break;
+  }
+
+  gl_FragColor = vec4(col, alpha);
+}
+    </script>
+
+    <script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const canvas = document.getElementById('gl');
+const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+const targetPixelRatio = isMobile ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 2);
+const renderScale = isMobile ? 0.65 : 1.0;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(targetPixelRatio);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const scene = new THREE.Scene();
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 0, 3.4);
+
+const ambient = new THREE.AmbientLight(new THREE.Color(1, 1, 1), 0.2);
+scene.add(ambient);
+
+const mainLight = new THREE.PointLight(new THREE.Color(0.6, 0.75, 0.9), 0.8, 12);
+mainLight.position.set(2.2, 3.0, 2.2);
+scene.add(mainLight);
+
+const accentLights = [
+  { color: new THREE.Color(1.0, 0.3, 0.4), pos: new THREE.Vector3(3.2, 1.2, 0.0) },
+  { color: new THREE.Color(0.3, 0.85, 0.45), pos: new THREE.Vector3(-2.8, -1.2, 2.2) },
+  { color: new THREE.Color(0.3, 0.55, 1.0), pos: new THREE.Vector3(0.0, 3.2, -2.8) },
+  { color: new THREE.Color(1.0, 0.75, 0.25), pos: new THREE.Vector3(-2.5, 2.5, 2.5) }
+].map(({ color, pos }) => {
+  const l = new THREE.PointLight(color, isMobile ? 0.6 : 1.0, 10);
+  l.position.copy(pos);
+  scene.add(l);
+  return l;
+});
+
+const tankSize = 1.34;
+const tankRadius = 0.08;
+const glassGeo = new RoundedBoxGeometry(tankSize, tankSize, tankSize, 4, tankRadius);
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color: new THREE.Color(0.98, 0.99, 1.0),
+  metalness: 0.0,
+  roughness: 0.02,
+  transmission: 1.0,
+  thickness: 0.05,
+  ior: 1.5,
+  transparent: true,
+  opacity: 1.0,
+  side: THREE.DoubleSide,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.02,
+  envMapIntensity: 1.2,
+  iridescence: 0.35,
+  iridescenceIOR: 1.33,
+  iridescenceThicknessRange: [120, 360],
+  attenuationColor: new THREE.Color(0.96, 0.98, 1.0),
+  attenuationDistance: 6.0
+});
+const glass = new THREE.Mesh(glassGeo, glassMat);
+scene.add(glass);
+
+const rimGeo = new RoundedBoxGeometry(tankSize + 0.018, tankSize + 0.018, tankSize + 0.018, 4, tankRadius + 0.004);
+const rimMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `
+    varying vec3 vNormal;
+    varying vec3 vViewDir;
+    void main() {
+      vNormal = normalize(normalMatrix * normal);
+      vec4 worldPos = modelMatrix * vec4(position, 1.0);
+      vViewDir = normalize(cameraPosition - worldPos.xyz);
+      gl_Position = projectionMatrix * viewMatrix * worldPos;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vNormal;
+    varying vec3 vViewDir;
+    uniform float uTime;
+    void main() {
+      float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+      float fresnel = pow(1.0 - ndv, 3.2);
+      float hue = ndv * 3.0 + uTime * 0.3;
+      vec3 rainbow = vec3(
+        0.5 + 0.5 * cos(hue + 0.0),
+        0.5 + 0.5 * cos(hue + 2.1),
+        0.5 + 0.5 * cos(hue + 4.2)
+      );
+      gl_FragColor = vec4(rainbow * 0.5 + vec3(0.05, 0.08, 0.15), fresnel * 0.35);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.FrontSide
+});
+const rim = new THREE.Mesh(rimGeo, rimMat);
+rim.visible = !isMobile;
+scene.add(rim);
+
+const fluidRenderTarget = new THREE.WebGLRenderTarget(
+  Math.max(1, Math.floor(window.innerWidth * renderScale)),
+  Math.max(1, Math.floor(window.innerHeight * renderScale)),
+  {
+  minFilter: THREE.LinearFilter,
+  magFilter: THREE.LinearFilter,
+  format: THREE.RGBAFormat,
+  type: THREE.UnsignedByteType,
+  stencilBuffer: false,
+  depthBuffer: false
+});
+
+const fluidCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const fluidScene = new THREE.Scene();
+const fluidGeo = new THREE.PlaneGeometry(2, 2);
+const fluidMat = new THREE.ShaderMaterial({
+  vertexShader: document.getElementById('fluid-vs').textContent,
+  fragmentShader: document.getElementById('fluid-fs').textContent,
+  uniforms: {
+    uTime: { value: 0 },
+    uResolution: { value: new THREE.Vector2(
+      Math.max(1, Math.floor(window.innerWidth * renderScale)),
+      Math.max(1, Math.floor(window.innerHeight * renderScale))
+    ) },
+    uCameraPos: { value: new THREE.Vector3() },
+    uProjectionInverse: { value: new THREE.Matrix4() },
+    uViewInverse: { value: new THREE.Matrix4() },
+    uBoxMin: { value: new THREE.Vector3(-0.58, -0.58, -0.58) },
+    uBoxMax: { value: new THREE.Vector3(0.58, 0.58, 0.58) },
+    uDisturbPos: { value: new THREE.Vector3(0, 0, 0) },
+    uDisturbStrength: { value: 0 }
+  },
+  transparent: true,
+  depthWrite: false,
+  depthTest: false
+});
+const fluidQuad = new THREE.Mesh(fluidGeo, fluidMat);
+fluidScene.add(fluidQuad);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomRes = isMobile
+  ? new THREE.Vector2(window.innerWidth * 0.5, window.innerHeight * 0.5)
+  : new THREE.Vector2(window.innerWidth, window.innerHeight);
+const bloomStrength = isMobile ? 0.35 : 0.45;
+composer.addPass(new UnrealBloomPass(bloomRes, bloomStrength, 0.35, 0.22));
+composer.addPass(new OutputPass());
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.enablePan = false;
+controls.minDistance = 2.2;
+controls.maxDistance = 6.0;
+
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+const disturbTarget = new THREE.Vector3();
+let disturbStrength = 0.0;
+
+function onPointerMove(e) {
+  mouse.x = (e.clientX / window.innerWidth) * 2.0 - 1.0;
+  mouse.y = -(e.clientY / window.innerHeight) * 2.0 + 1.0;
+}
+window.addEventListener('pointermove', onPointerMove);
+
+const videoElement = document.getElementById('input_video');
+const camBtn = document.getElementById('camBtn');
+let hands = null;
+let handActive = false;
+let hasHand = false;
+let targetHandX = 0.5;
+let targetHandY = 0.5;
+let targetOpenness = 1.0;
+let currentHandX = 0.5;
+let currentHandY = 0.5;
+let currentOpenness = 1.0;
+
+function handDist(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function onHandsResults(results) {
+  if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+    const lm = results.multiHandLandmarks[0];
+    const cx = (lm[0].x + lm[5].x + lm[17].x) / 3.0;
+    const cy = (lm[0].y + lm[5].y + lm[17].y) / 3.0;
+    targetHandX = cx;
+    targetHandY = cy;
+
+    const palm = handDist(lm[0], lm[9]);
+    const spread = (handDist(lm[0], lm[8]) + handDist(lm[0], lm[12]) + handDist(lm[0], lm[16]) + handDist(lm[0], lm[20])) / 4.0;
+    targetOpenness = spread / Math.max(palm, 0.001);
+
+    hasHand = true;
+  } else {
+    hasHand = false;
+  }
+}
+
+async function startCamera() {
+  if (handActive) return;
+  try {
+    hands = new window.Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+    hands.setOptions({
+      maxNumHands: 1,
+      modelComplexity: isMobile ? 0 : 1,
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
+    hands.onResults(onHandsResults);
+    const cam = new window.Camera(videoElement, {
+      onFrame: async () => { await hands.send({ image: videoElement }); },
+      width: isMobile ? 320 : 480,
+      height: isMobile ? 240 : 360
+    });
+    await cam.start();
+    videoElement.classList.remove('hidden');
+    camBtn.textContent = '手势控制中';
+    camBtn.disabled = true;
+    handActive = true;
+  } catch (err) {
+    console.error(err);
+    camBtn.textContent = '摄像头启动失败';
+  }
+}
+camBtn.addEventListener('click', startCamera);
+startCamera();
+
+function onResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  composer.setSize(w, h);
+  const rw = Math.max(1, Math.floor(w * renderScale));
+  const rh = Math.max(1, Math.floor(h * renderScale));
+  fluidRenderTarget.setSize(rw, rh);
+  fluidMat.uniforms.uResolution.value.set(rw, rh);
+}
+window.addEventListener('resize', onResize);
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  const t = clock.getElapsedTime();
+
+  controls.enabled = !hasHand;
+  if (hasHand) {
+    currentHandX = THREE.MathUtils.lerp(currentHandX, targetHandX, 0.12);
+    currentHandY = THREE.MathUtils.lerp(currentHandY, targetHandY, 0.12);
+    currentOpenness = THREE.MathUtils.lerp(currentOpenness, targetOpenness, 0.12);
+
+    const baseRadius = 3.4;
+    const targetRadius = THREE.MathUtils.clamp(baseRadius - (currentOpenness - 0.8) * 2.0, 1.8, 5.2);
+    const radius = THREE.MathUtils.lerp(camera.position.length(), targetRadius, 0.18);
+
+    const theta = Math.PI * 0.5 + (currentHandX - 0.5) * 2.0 * Math.PI;
+    const phi = Math.PI * 0.45 + (currentHandY - 0.5) * 1.4;
+    camera.position.setFromSphericalCoords(radius, phi, theta);
+    camera.lookAt(controls.target);
+  }
+  controls.update();
+
+  accentLights.forEach((l, i) => {
+    const angle = t * 0.35 + i * (Math.PI * 2.0 / accentLights.length);
+    const r = 3.6;
+    l.position.set(Math.cos(angle) * r, Math.sin(angle * 0.8 + i) * 1.6 + 0.5, Math.sin(angle) * r);
+  });
+
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObject(glass);
+  if (intersects.length > 0) {
+    disturbTarget.copy(intersects[0].point);
+    disturbStrength = Math.min(disturbStrength + dt * 2.5, 1.0);
+  } else {
+    disturbStrength = Math.max(disturbStrength - dt * 1.8, 0.0);
+  }
+  fluidMat.uniforms.uDisturbPos.value.copy(disturbTarget);
+  fluidMat.uniforms.uDisturbStrength.value = disturbStrength;
+
+  rimMat.uniforms.uTime.value = t;
+
+  fluidMat.uniforms.uTime.value = t;
+  fluidMat.uniforms.uCameraPos.value.copy(camera.position);
+  fluidMat.uniforms.uProjectionInverse.value.copy(camera.projectionMatrixInverse);
+  fluidMat.uniforms.uViewInverse.value.copy(camera.matrixWorld);
+
+  renderer.setRenderTarget(fluidRenderTarget);
+  renderer.render(fluidScene, fluidCamera);
+  renderer.setRenderTarget(null);
+
+  scene.background = fluidRenderTarget.texture;
+
+  composer.render();
+}
+animate();
+    </script>
+
+    <script>lucide.createIcons();</script>
+</body>
+</html>
